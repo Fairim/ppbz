@@ -1,0 +1,128 @@
+{
+ "schema_version": "table_v1",
+ "source_file": "primer_polozhenie.pdf",
+ "engine": "пример",
+ "pages": [
+  {
+   "page": 4,
+   "width": 1654,
+   "height": 2339,
+   "text": "2.3. Размеры окладов приведены в таблице 1.\n\n2.4. Оклады пересматриваются ежегодно.",
+   "tables": [
+    {
+     "id": "p004_t01",
+     "bbox": [
+      112,
+      640,
+      1540,
+      1210
+     ],
+     "position": 45,
+     "caption": "Таблица 1. Размеры должностных окладов",
+     "continues": null,
+     "confidence": 0.91,
+     "n_rows": 4,
+     "n_cols": 3,
+     "header_rows": 2,
+     "cells": [
+      {
+       "row": 0,
+       "col": 0,
+       "rowspan": 2,
+       "text": "Должность"
+      },
+      {
+       "row": 0,
+       "col": 1,
+       "colspan": 2,
+       "text": "Оклад, руб."
+      },
+      {
+       "row": 1,
+       "col": 1,
+       "text": "2020"
+      },
+      {
+       "row": 1,
+       "col": 2,
+       "text": "2021"
+      },
+      {
+       "row": 2,
+       "col": 0,
+       "text": "Профессор"
+      },
+      {
+       "row": 2,
+       "col": 1,
+       "text": "45 000"
+      },
+      {
+       "row": 2,
+       "col": 2,
+       "text": "47 000"
+      },
+      {
+       "row": 3,
+       "col": 0,
+       "text": "Доцент"
+      },
+      {
+       "row": 3,
+       "col": 1,
+       "text": "38 000"
+      },
+      {
+       "row": 3,
+       "col": 2,
+       "text": ""
+      }
+     ],
+     "html": "<table><tr><th rowspan=\"2\">Должность</th><th colspan=\"2\">Оклад, руб.</th></tr><tr><th>2020</th><th>2021</th></tr><tr><td>Профессор</td><td>45 000</td><td>47 000</td></tr><tr><td>Доцент</td><td>38 000</td><td></td></tr></table>"
+    }
+   ]
+  },
+  {
+   "page": 5,
+   "width": 1654,
+   "height": 2339,
+   "text": "",
+   "tables": [
+    {
+     "id": "p005_t01",
+     "bbox": [
+      112,
+      150,
+      1540,
+      260
+     ],
+     "position": 0,
+     "caption": null,
+     "continues": "p004_t01",
+     "confidence": 0.88,
+     "n_rows": 1,
+     "n_cols": 3,
+     "header_rows": null,
+     "cells": [
+      {
+       "row": 0,
+       "col": 0,
+       "text": "Ассистент"
+      },
+      {
+       "row": 0,
+       "col": 1,
+       "text": "30 000"
+      },
+      {
+       "row": 0,
+       "col": 2,
+       "text": "31 500"
+      }
+     ],
+     "html": "<table><tr><td>Ассистент</td><td>30 000</td><td>31 500</td></tr></table>"
+    }
+   ]
+  }
+ ]
+}

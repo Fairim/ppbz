@@ -1,0 +1,72 @@
+# LLM через SGLang вместо Ollama — для машины с большой памятью (MSI EdgeXpert / GB10, см. EDGEXPERT.md, раздел 9).
+# SGLang объединяет запросы многих пользователей в общие пакеты и переиспользует общее начало промпта
+# (системный промпт, инструменты, предыдущие шаги агента) — под нагрузкой это быстрее Ollama.
+#
+# Включение — одна строка в .env, дальше ./rag.sh и docker compose работают как обычно:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.sglang.yml
+#
+# Ограничения: один сервер — одна модель (в чате выбрать другую нельзя, смена — правка .env и перезапуск);
+# реквизиты при загрузке извлекает та же модель. Веса — с Hugging Face (models/hf), не GGUF из Ollama.
+# Ollama остаётся в составе, но backend к ней не обращается; память она не занимает, пока модель не загружена.
+
+services:
+  sglang:
+    # Образ SGLang для выбранной модели на Spark/GB10. Для Qwen4 задайте SGLANG_IMAGE в .env.
+    image: ${SGLANG_IMAGE:-lmsysorg/sglang:spark}
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+    ipc: host  # общая память между процессами SGLang
+    ports: ["127.0.0.1:30000:30000"]  # наружу не публикуем
+    volumes: ["./models/hf:/models/hf"]
+    environment:
+      HF_HOME: /models/hf
+      # Веса берутся только из models/hf; первое скачивание — EDGEXPERT.md, раздел 9
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+      SGLANG_MODEL: ${SGLANG_MODEL:-openai/gpt-oss-120b}
+      SGLANG_MEM_FRACTION: "${SGLANG_MEM_FRACTION:-}"
+      SGLANG_CONTEXT_LENGTH: "${SGLANG_CONTEXT_LENGTH:-}"
+    command:
+      # Доля памяти GPU под веса и KV-кэш, занимается сразу при старте. Память у GB10 общая с CPU:
+      # остаток нужен backend, Qdrant, ОС и временным буферам загрузки и компиляции SGLang.
+      # Максимум токенов на запрос (промпт + ответ); больше — меньше одновременных запросов в KV-кэше
+      - /bin/sh
+      - -ec
+      - |
+        case "$$SGLANG_MODEL" in
+          Qwen/Qwen4-35B-A3B-FP8)
+            mem_fraction=$${SGLANG_MEM_FRACTION:-0.6}
+            context_length=$${SGLANG_CONTEXT_LENGTH:-16384}
+            set -- --trust-remote-code --tp=1 --qsa-indexer-dtype=fp8_e4m3 \
+              --linear-attn-prefill-backend=flashinfer --linear-attn-decode-backend=flashinfer \
+              --mamba-ssm-dtype=bfloat16 --tool-call-parser=auto --reasoning-parser=auto
+            ;;
+          *)
+            mem_fraction=$${SGLANG_MEM_FRACTION:-0.7}
+            context_length=$${SGLANG_CONTEXT_LENGTH:-32768}
+            set -- --tool-call-parser=gpt-oss --reasoning-parser=gpt-oss
+            ;;
+        esac
+        exec python3 -m sglang.launch_server --model-path="$$SGLANG_MODEL" \
+          --host=0.0.0.0 --port=30000 --mem-fraction-static="$$mem_fraction" \
+          --context-length="$$context_length" "$$@"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:30000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15m  # загрузка ~65 ГБ весов и прогрев занимают минуты
+    restart: unless-stopped
+
+  backend:
+    environment:
+      RAG_LLM_BASE_URL: http://sglang:30000/v1
+      RAG_LLM_API_KEY: sglang
+      # Имя модели — как --model-path (его отдаёт /v1/models). Перекрывает RAG_LLM_MODEL из .env.
+      RAG_LLM_MODEL: ${SGLANG_MODEL:-openai/gpt-oss-120b}
+      # Другой модели на сервере нет, поэтому реквизиты — той же
+      RAG_LLM_EXTRACT_MODEL: ${SGLANG_MODEL:-openai/gpt-oss-120b}
+      # Сколько запросов за реквизитами backend шлёт одновременно при загрузке документов
+      # (очереди слотов, как у Ollama, нет — SGLang сам объединяет запросы)
+      RAG_LLM_PARALLEL: ${SGLANG_PARALLEL:-16}

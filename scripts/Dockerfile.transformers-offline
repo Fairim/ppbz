@@ -1,0 +1,15 @@
+ARG RAG_OFFLINE_BASE=rag_model-backend:latest
+FROM ${RAG_OFFLINE_BASE}
+
+COPY transformers-5.23.0-py3-none-any.whl /tmp/transformers-5.23.0-py3-none-any.whl
+RUN (python -m pip check > /tmp/ppbz-pip-before.txt 2>&1 || true) \
+    && python -m pip install --disable-pip-version-check --no-index --no-deps /tmp/transformers-5.23.0-py3-none-any.whl \
+    && (python -m pip check > /tmp/ppbz-pip-after.txt 2>&1 || true) \
+    && python -c "from pathlib import Path; import sys; before=set(Path('/tmp/ppbz-pip-before.txt').read_text().splitlines()); after=set(Path('/tmp/ppbz-pip-after.txt').read_text().splitlines()); added=after-before-{'', 'No broken requirements found.'}; print('Dependency report after update:'); print(Path('/tmp/ppbz-pip-after.txt').read_text()); print('New dependency errors:', sorted(added)); sys.exit(bool(added))" \
+    && python -c "import torch; import transformers; assert transformers.__version__ == '5.23.0'; import transformers.modeling_attn_mask_utils; from FlagEmbedding import BGEM3FlagModel, FlagReranker"
+
+# Preserve the frontend and backend code already fixed in the running container.
+# Runtime environment variables, .env, storage and model volumes are not copied.
+COPY backend/app/ /app/backend/app/
+COPY frontend/ /app/frontend/
+RUN python -c "import app.main"

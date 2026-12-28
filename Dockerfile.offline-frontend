@@ -1,0 +1,19 @@
+# Use an existing local backend image; no npm, pip, apt or CDN is needed.
+# docker tag rag_model-backend:latest rag_model-backend:before-frontend-update
+ARG RAG_FRONTEND_BASE=rag_model-backend:before-frontend-update
+FROM ${RAG_FRONTEND_BASE}
+
+WORKDIR /app
+COPY frontend/index.html /app/frontend/index.html
+COPY frontend/src/ /app/frontend/src/
+RUN test -f /app/frontend/src/chat-stream.js
+COPY frontend/vendor/ /app/frontend/vendor/
+COPY frontend/plain/ /app/frontend/plain/
+COPY frontend/login/ /app/frontend/login/
+COPY frontend/admin/ /app/frontend/admin/
+# Login and account management need their API in the same service.
+COPY backend/app/ /app/backend/app/
+RUN python -m compileall -q -f /app/backend/app
+
+# The backend serves these files at /. Compiled Vue render functions are shipped.
+RUN python -c "from pathlib import Path; import sys; root=Path('/app/frontend'); required=['index.html','src/main.js','src/style.css','src/api.js','src/mock.js','src/markdown.js','src/figures.js','src/model-names.js','src/tool-label.js','src/auth.js','src/login.js','login/index.html','src/admin.js','admin/index.html','vendor/vue.esm-browser.prod.js','vendor/marked.esm.js','vendor/purify.es.mjs','plain/index.html','plain/app.js','plain/style.css']; required += ['src/components/'+name+suffix for name in ('ChatView','MessageItem','SourceCard','LoginForm','AccountPanel','AdminView') for suffix in ('.js','.render.js')]; missing=[name for name in required if not (root/name).is_file()]; sys.exit('Missing frontend assets: '+', '.join(missing)) if missing else print('Frontend with login and admin: OK')"

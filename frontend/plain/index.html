@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Документы · ассистент</title>
+    <!-- Копия чата без Vue: разметка — здесь, стили — style.css (тот же дизайн, что у основного
+         фронтенда), app.js только отправляет вопрос и дописывает ответ. Открыть: /plain/ -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app" class="layout" style="--sources-width: 400px">
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">§</span>
+          <span>Документы · ассистент</span>
+        </div>
+        <span class="status" id="status">подключение…</span>
+        <label class="model-select" id="model-label" title="Модель, которая отвечает на следующие вопросы" hidden>
+          <span class="visually-hidden">Модель</span>
+          <select id="model"></select>
+        </label>
+        <div class="spacer"></div>
+        <button type="button" class="ghost sources-toggle" id="sources-toggle" disabled>Источники<span id="sources-count"></span></button>
+        <button type="button" class="ghost" id="new-chat" title="Новый диалог" disabled>Новый<span class="wide-only"> диалог</span></button>
+      </header>
+
+      <main class="chat">
+        <div class="log" id="log" aria-live="polite">
+          <div class="empty" id="empty">
+            <h1>Спросите о содержании документов</h1>
+            <p>Ассистент ищет ответ в приказах, положениях и инструкциях и указывает пункт и страницу источника.</p>
+            <div class="examples">
+              <button type="button" class="example">Какой размер надбавки за работу во вредных условиях?</button>
+              <button type="button" class="example">Какие документы утверждены в 2024 году?</button>
+              <button type="button" class="example">Кто отвечает за хранение документов в подразделении?</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="document-scope">
+          <span>Документ</span>
+          <select id="document-scope" disabled aria-label="Документ для поиска">
+            <option value="">Все документы</option>
+          </select>
+          <span id="document-scope-error" role="status" hidden>Не удалось загрузить список документов.</span>
+        </label>
+        <form class="composer" id="composer">
+          <textarea id="input" rows="1" placeholder="Вопрос по документам…" aria-label="Вопрос"></textarea>
+          <button type="button" class="primary stop" id="stop" hidden>Стоп</button>
+          <button type="submit" class="primary" id="send" disabled>Отправить</button>
+        </form>
+        <p class="hint">Enter — отправить, Shift+Enter — новая строка. Ответы формируются только по найденным фрагментам.</p>
+      </main>
+
+      <aside class="sources-panel" aria-label="Источники">
+        <div class="panel-head">
+          <h2>Источники</h2>
+          <button type="button" class="ghost close" id="close-sources" aria-label="Закрыть">×</button>
+        </div>
+        <p class="panel-empty" id="panel-empty">Здесь появятся фрагменты документов, на которые ссылается ответ.</p>
+        <div id="sources"></div>
+      </aside>
+      <div class="panel-resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Ширина панели источников"
+           tabindex="0" title="Потяните, чтобы изменить ширину. Двойной щелчок — ширина по умолчанию"></div>
+      <div class="backdrop" id="backdrop"></div>
+    </div>
+
+    <!-- Шаблоны: сообщение пользователя, ответ ассистента, карточка источника -->
+    <template id="tpl-user">
+      <div class="msg user"><div class="bubble"></div></div>
+    </template>
+
+    <template id="tpl-answer">
+      <div class="msg assistant">
+        <div class="answer">
+          <ul class="steps" hidden></ul>
+          <div class="md" hidden></div>
+          <div class="typing" aria-label="Модель думает"><span></span><span></span><span></span></div>
+          <div class="figures" hidden></div>
+          <div class="error" hidden></div>
+          <div class="answer-foot" hidden>
+            <button type="button" class="sources-link" hidden></button>
+            <span class="answer-model" hidden></span>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="tpl-figure">
+      <figure class="figure">
+        <button type="button" class="figure-open" title="Открыть крупно"><img alt="" loading="lazy" /></button>
+        <figcaption><button type="button" class="cite"></button><span class="figure-caption"></span><span class="figure-where"></span></figcaption>
+      </figure>
+    </template>
+
+    <template id="tpl-step">
+      <li><span class="step-icon" aria-hidden="true"></span><span class="step-text"></span></li>
+    </template>
+
+    <template id="tpl-source">
+      <article class="source">
+        <button type="button" class="source-head" aria-expanded="false">
+          <span class="source-n"></span>
+          <span class="source-meta">
+            <span class="source-doc"></span>
+            <span class="source-ref"><span class="tag" hidden>таблица</span> <span class="source-ref-text"></span></span>
+          </span>
+          <span class="chevron" aria-hidden="true">›</span>
+        </button>
+        <div class="source-body" hidden>
+          <div class="source-section"></div>
+          <div class="chunk md"></div>
+          <div class="source-file"></div>
+        </div>
+      </article>
+    </template>
+
+    <noscript>Для отправки вопросов нужен JavaScript.</noscript>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

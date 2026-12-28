@@ -1,0 +1,79 @@
+<section class="account-panel" aria-labelledby="account-title">
+  <h1 id="account-title">{{ user.role === 'admin' ? 'Панель администратора' : 'Учётная запись' }}</h1>
+  <p class="account-caption">Вы вошли как <strong>{{ user.username }}</strong>. Расширенные ответы включены.</p>
+  <p v-if="error" class="login-error" role="alert">{{ error }}</p>
+  <p v-if="notice" class="account-success" role="status">{{ notice }}</p>
+
+  <section v-if="issued" class="issued-credentials" aria-label="Данные для входа" role="status">
+    <h2>Передайте пользователю данные для входа</h2>
+    <p>Логин: <code>{{ issued.user.username }}</code></p>
+    <p>Пароль: <code class="issued-password">{{ issued.password }}</code></p>
+    <p>Сохраните пароль сейчас: он показывается только при выдаче. Пользователь сможет изменить его в чате.</p>
+    <button type="button" class="ghost" @click="issued = null">Скрыть данные</button>
+  </section>
+
+  <template v-if="user.role === 'admin'">
+    <section class="account-section">
+      <h2>Новый пользователь</h2>
+      <p class="account-caption">Созданная учётная запись получает доступ к расширенным ответам LLM.</p>
+      <form class="login-form" @submit.prevent="addUser">
+        <label for="new-username">Логин пользователя</label>
+        <input id="new-username" v-model.trim="username" required minlength="3" maxlength="64"
+               pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,63}" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <label for="new-user-password">Пароль <span class="account-caption">(необязательно)</span></label>
+        <input id="new-user-password" v-model="password" type="password" minlength="12" maxlength="128"
+               autocomplete="new-password" placeholder="Оставьте пустым для случайного пароля">
+        <button type="submit" class="primary" :disabled="pending || loading">{{ pending ? 'Подождите…' : 'Создать пользователя' }}</button>
+      </form>
+    </section>
+
+    <section class="account-section">
+      <div class="account-section-heading">
+        <h2>Пользователи <span class="account-caption">{{ users.length }}</span></h2>
+        <button type="button" class="ghost" :disabled="loading || pending" @click="load">Обновить</button>
+      </div>
+      <p v-if="loading" role="status">Загрузка пользователей…</p>
+      <div v-else class="users-table-wrap">
+        <table class="users-table">
+          <thead><tr><th scope="col">Логин</th><th scope="col">Доступ</th><th scope="col">Действия</th></tr></thead>
+          <tbody><tr v-for="account in users" :key="account.id">
+            <td>{{ account.username }}</td>
+            <td>{{ account.role === 'admin' ? 'Администратор' : 'Расширенный' }}</td>
+            <td>
+              <div v-if="account.role !== 'admin'" class="account-actions">
+                <button type="button" class="ghost" :disabled="pending" :aria-label="'Сбросить пароль: ' + account.username"
+                        @click="confirm = { kind: 'reset', user: account }">Сбросить пароль</button>
+                <button type="button" class="ghost danger-button" :disabled="pending" :aria-label="'Удалить: ' + account.username"
+                        @click="confirm = { kind: 'delete', user: account }">Удалить</button>
+              </div>
+              <span v-else class="account-caption">Ваша учётная запись</span>
+            </td>
+          </tr></tbody>
+        </table>
+      </div>
+      <div v-if="confirm" class="account-confirm" role="alert">
+        <p>{{ confirm.kind === 'delete' ? 'Удалить пользователя' : 'Выдать новый пароль пользователю' }} <strong>{{ confirm.user.username }}</strong>?</p>
+        <p>{{ confirm.kind === 'delete' ? 'Учётная запись будет удалена, все её сеансы завершатся.' : 'Прежний пароль перестанет работать, все сеансы пользователя завершатся.' }}</p>
+        <div class="account-actions">
+          <button type="button" class="primary" :disabled="pending" @click="confirmAction">{{ pending ? 'Подождите…' : 'Подтвердить' }}</button>
+          <button type="button" class="ghost" :disabled="pending" @click="confirm = null">Отмена</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <section class="account-section">
+    <h2>Сменить свой пароль</h2>
+    <form class="login-form" @submit.prevent="savePassword">
+      <input type="text" :value="user.username" autocomplete="username" hidden readonly>
+      <label for="current-password">Текущий пароль</label>
+      <input id="current-password" v-model="current" type="password" required maxlength="128" autocomplete="current-password">
+      <label for="next-password">Новый пароль</label>
+      <input id="next-password" v-model="next" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+      <p class="account-caption">От 12 до 128 символов. Используйте уникальный пароль или длинную парольную фразу.</p>
+      <label for="repeat-password">Повторите новый пароль</label>
+      <input id="repeat-password" v-model="repeat" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+      <button type="submit" class="primary" :disabled="pending">{{ pending ? 'Подождите…' : 'Сохранить пароль' }}</button>
+    </form>
+  </section>
+</section>

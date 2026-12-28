@@ -1,0 +1,2 @@
+/rag.sh text eol=lf
+/scripts/dgx_models_offline.sh text eol=lf

@@ -1,0 +1,64 @@
+{
+  "source_file": "demo_policy.json",
+  "schema_version": "table_v1",
+  "engine": "synthetic-demo",
+  "pages": [
+    {
+      "page": 1,
+      "text": "ПОЛОЖЕНИЕ\nо выдаче учебных материалов\n\n1. Заявка рассматривается в течение пяти рабочих дней.\n2. Срок выдачи зависит от вида комплекта.",
+      "tables": [
+        {
+          "id": "p001_t01",
+          "n_rows": 3,
+          "n_cols": 2,
+          "header_rows": 1,
+          "cells": [
+            {
+              "row": 0,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Комплект"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Срок выдачи"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Базовый"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "2 дня"
+            },
+            {
+              "row": 2,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Расширенный"
+            },
+            {
+              "row": 2,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "4 дня"
+            }
+          ],
+          "caption": "Таблица 1. Сроки выдачи"
+        }
+      ]
+    }
+  ]
+}

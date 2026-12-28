@@ -1,0 +1,87 @@
+<div class="layout" :class="{ 'sources-open': sourcesOpen, resizing }"
+         :style="{ '--sources-width': sourcesWidth + 'px' }">
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">§</span>
+          <span>Документы · ассистент</span>
+        </div>
+        <span class="status" :class="{ down: healthError }">{{ statusText }}</span>
+        <label v-if="models.length" class="model-select" title="Модель, которая отвечает на следующие вопросы">
+          <span class="visually-hidden">Модель</span>
+          <select v-model="model" :disabled="busy">
+            <option v-for="m in models" :key="m" :value="m">{{ modelLabel(m) }}</option>
+          </select>
+        </label>
+        <div class="spacer"></div>
+        <div class="chat-account">
+          <span class="chat-access" :title="user?.username || email || 'Гостевой режим'">
+            {{ signedInUser ? 'Расширенный доступ' : 'По документам' }}
+          </span>
+          <button v-if="user" type="button" class="ghost" @click="openAccount">{{ user.role === 'admin' ? 'Пользователи' : 'Сменить пароль' }}</button>
+          <button v-if="signedInUser" type="button" class="ghost" :disabled="logoutPending || busy" @click="signOut">Выйти</button>
+          <button v-else type="button" class="ghost" @click="openLogin">Войти</button>
+        </div>
+        <button type="button" class="ghost sources-toggle" @click="sourcesOpen = !sourcesOpen"
+                :disabled="!panelSources.length">Источники<span v-if="panelSources.length"> ({{ panelSources.length }})</span></button>
+        <button type="button" class="ghost" @click="newChat" :disabled="!messages.length"
+                title="Новый диалог">Новый<span class="wide-only"> диалог</span></button>
+      </header>
+
+      <dialog ref="loginDialog" class="login-card" aria-labelledby="login-title" @close="loginOpen = false">
+        <button type="button" class="ghost login-close" aria-label="Закрыть окно входа"
+                @click="$refs.loginDialog.close()">×</button>
+        <LoginForm v-if="loginOpen" @signed-in="signedIn" />
+      </dialog>
+      <dialog ref="accountDialog" class="login-card account-dialog" aria-labelledby="account-title" @close="accountOpen = false">
+        <button type="button" class="ghost login-close" aria-label="Закрыть учётную запись"
+                @click="$refs.accountDialog.close()">×</button>
+        <AccountPanel v-if="accountOpen && user" :user="user" />
+      </dialog>
+
+      <main class="chat">
+        <p v-if="sessionError" class="login-error session-error" role="alert">{{ sessionError }}</p>
+        <div class="log" ref="log" aria-live="polite">
+          <div v-if="!messages.length" class="empty">
+            <h1>{{ signedInUser ? 'Задайте вопрос ассистенту' : 'Спросите о содержании документов' }}</h1>
+            <p>{{ signedInUser ? 'Ассистент ищет ответ в документах. Если подтверждённого ответа нет, он может дать отдельное общее пояснение LLM.' : 'Ассистент ищет ответ в приказах, положениях и инструкциях и указывает пункт и страницу источника.' }}</p>
+            <div class="examples">
+              <button v-for="q in examples" :key="q" type="button" class="example" @click="send(q)">{{ q }}</button>
+            </div>
+          </div>
+          <MessageItem v-for="(m, i) in messages" :key="i" :message="m"
+                       :selected="panelMessage === m && m.role === 'assistant'"
+                       @cite="n => showSources(i, n)" @select="showSources(i)" />
+        </div>
+
+        <label class="document-scope">
+          <span>Документ</span>
+          <select v-model="docId" :disabled="busy || documentsLoading || documentsError" aria-label="Документ для поиска">
+            <option value="">Все документы</option>
+            <option v-for="doc in documents" :key="doc.doc_id" :value="doc.doc_id">{{ documentLabel(doc) }}</option>
+          </select>
+          <span v-if="documentsError" role="status">Не удалось загрузить список документов.</span>
+        </label>
+        <form class="composer" @submit.prevent="send()">
+          <textarea ref="input" v-model="draft" rows="1" :placeholder="signedInUser ? 'Вопрос по документам или общая тема…' : 'Вопрос по документам…'"
+                    @keydown="onKeydown" @input="autosize" aria-label="Вопрос"></textarea>
+          <button v-if="busy" type="button" class="primary stop" @click="stop">Стоп</button>
+          <button v-else type="submit" class="primary" :disabled="!draft.trim() || documentsLoading">Отправить</button>
+        </form>
+        <p class="hint">Enter — отправить, Shift+Enter — новая строка. {{ signedInUser ? 'Общие пояснения LLM помечаются отдельно от ответов по документам.' : 'Ответы формируются только по найденным фрагментам.' }}</p>
+      </main>
+
+      <aside class="sources-panel" aria-label="Источники">
+        <div class="panel-head">
+          <h2>Источники</h2>
+          <button type="button" class="ghost close" @click="sourcesOpen = false" aria-label="Закрыть">×</button>
+        </div>
+        <p v-if="!panelSources.length" class="panel-empty">
+          Здесь появятся фрагменты документов, на которые ссылается ответ.
+        </p>
+        <SourceCard v-for="s in panelSources" :key="s.chunk_id" :source="s" :active="activeSource === s.n" />
+      </aside>
+      <div class="panel-resizer" role="separator" aria-orientation="vertical" aria-label="Ширина панели источников"
+           tabindex="0" title="Потяните, чтобы изменить ширину. Двойной щелчок — ширина по умолчанию"
+           @pointerdown="startResize" @dblclick="sourcesWidth = 400" @keydown="onResizerKey"></div>
+      <div class="backdrop" @click="sourcesOpen = false"></div>
+    </div>

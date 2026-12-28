@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/ppbz/schemas/table_v1.json",
+  "title": "OcrDocumentWithTables",
+  "description": "Выход OCR для RAG: постраничный текст + таблицы со структурой ячеек. Описание и правила — TABLE_V1.md.",
+  "type": "object",
+  "required": ["schema_version", "source_file", "pages"],
+  "properties": {
+    "schema_version": { "const": "table_v1" },
+    "source_file":    { "type": "string", "minLength": 1 },
+    "source_sha256":  { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "engine":         { "type": "string", "description": "Движок и версия, свободный текст" },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/page" }
+    }
+  },
+  "$defs": {
+    "bbox": {
+      "description": "[x1, y1, x2, y2] в пикселях изображения страницы, начало — левый верхний угол",
+      "type": "array",
+      "items": { "type": "number", "minimum": 0 },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "page": {
+      "type": "object",
+      "required": ["page", "text", "tables"],
+      "properties": {
+        "page":   { "type": "integer", "minimum": 1, "description": "Номер страницы в исходном файле, с 1" },
+        "width":  { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "text":   { "type": "string", "description": "Текст страницы БЕЗ содержимого таблиц" },
+        "header": { "type": ["string", "null"], "description": "Колонтитул страницы (шапка с логотипом/шифром документа), если он есть; в text не входит (с ревизии 1.1)" },
+        "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } }
+      }
+    },
+    "table": {
+      "type": "object",
+      "required": ["id", "n_rows", "n_cols", "cells", "html"],
+      "properties": {
+        "id":          { "type": "string", "pattern": "^p\\d{3}_t\\d{2}$", "description": "p<страница>_t<номер на странице>, например p004_t01" },
+        "bbox":        { "anyOf": [{ "$ref": "#/$defs/bbox" }, { "type": "null" }] },
+        "position":    { "type": ["integer", "null"], "minimum": 0, "description": "Смещение в символах в text страницы, где стоит таблица; null — в конце страницы" },
+        "caption":     { "type": ["string", "null"], "description": "Подпись/заголовок таблицы («Таблица 2. …»), если есть" },
+        "n_rows":      { "type": "integer", "minimum": 1 },
+        "n_cols":      { "type": "integer", "minimum": 1 },
+        "header_rows": { "type": ["integer", "null"], "minimum": 0, "description": "Сколько верхних строк — шапка; null — неизвестно" },
+        "continues":   { "type": ["string", "null"], "description": "id таблицы на предыдущей странице, продолжением которой является эта" },
+        "continues_row": { "type": "boolean", "default": false, "description": "Первая строка этой части (после повтора шапки) — продолжение последней строки предыдущей части, разрезанной разрывом страницы; только вместе с continues (с ревизии 1.1)" },
+        "confidence":  { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "cells": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/cell" }
+        },
+        "html": { "type": "string", "pattern": "^<table>.*</table>$", "description": "Та же таблица в HTML: только table/tr/th/td, атрибуты rowspan/colspan" }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "required": ["row", "col", "text"],
+      "properties": {
+        "row":        { "type": "integer", "minimum": 0 },
+        "col":        { "type": "integer", "minimum": 0 },
+        "rowspan":    { "type": "integer", "minimum": 1, "default": 1 },
+        "colspan":    { "type": "integer", "minimum": 1, "default": 1 },
+        "text":       { "type": "string", "description": "Текст ячейки; перенос строки внутри ячейки — \\n" },
+        "bbox":       { "anyOf": [{ "$ref": "#/$defs/bbox" }, { "type": "null" }] },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

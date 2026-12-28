@@ -1,0 +1,61 @@
+# NVIDIA DGX Spark / GB10, офлайн-запуск официальных весов GPT-OSS из models/hf/hub.
+# Подготовка образа ARM64 и словаря Harmony описана в EDGEXPERT.md.
+services:
+  ollama:
+    profiles: [ollama]
+
+  vllm:
+    image: nvcr.io/nvidia/vllm:26.01-py3
+    platform: linux/arm64
+    pull_policy: never
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+    ipc: host
+    ports: ["127.0.0.1:18000:8000"]
+    volumes: ["./models/hf:/models/hf"]
+    environment:
+      HF_HOME: /models/hf
+      HF_HUB_CACHE: /models/hf/hub
+      HF_HUB_OFFLINE: "1"
+      TIKTOKEN_ENCODINGS_BASE: /models/hf/tiktoken
+    command:
+      - vllm
+      - serve
+      - openai/gpt-oss-120b
+      - --host=0.0.0.0
+      - --port=8000
+      - --gpu-memory-utilization=0.70
+      - --max-model-len=32768
+      - --max-num-seqs=4
+      - --max-num-batched-tokens=4096
+      - --kv-cache-dtype=fp8
+      - --enable-prefix-caching
+      - --enable-auto-tool-choice
+      - --tool-call-parser=openai
+      - --reasoning-parser=openai_gptoss
+    healthcheck:
+      test: [CMD, python3, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15m
+    # При фатальной ошибке старта контейнер остановится, сохранив лог первого сбоя.
+    restart: "no"
+
+  backend:
+    depends_on: !override
+      qdrant:
+        condition: service_started
+      inference:
+        condition: service_started
+      vllm:
+        condition: service_healthy
+    environment:
+      RAG_LLM_BASE_URL: http://vllm:8000/v1
+      RAG_LLM_API_KEY: local
+      RAG_LLM_MODEL: openai/gpt-oss-120b
+      RAG_LLM_EXTRACT_MODEL: openai/gpt-oss-120b
+      RAG_LLM_PARALLEL: "4"
+      RAG_LLM_REASONING_EFFORT: low

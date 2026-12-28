@@ -1,0 +1,18 @@
+# Before building:
+# docker tag rag_model-backend:latest rag_model-backend:before-transformers-fix
+# Place transformers-5.23.0-py3-none-any.whl beside this Dockerfile.
+FROM rag_model-backend:before-transformers-fix
+
+WORKDIR /app
+COPY transformers-5.23.0-py3-none-any.whl /tmp/transformers-5.23.0-py3-none-any.whl
+# Keep the base image's pip report: vendor CUDA wheels can already have platform
+# warnings. Fail on new dependency errors introduced by this replacement.
+RUN (python -m pip check > /tmp/ppbz-pip-before.txt 2>&1 || true) \
+    && python -m pip install --disable-pip-version-check --no-cache-dir --no-index --no-deps /tmp/transformers-5.23.0-py3-none-any.whl \
+    && (python -m pip check > /tmp/ppbz-pip-after.txt 2>&1 || true) \
+    && python -c "from pathlib import Path; import sys; before=set(Path('/tmp/ppbz-pip-before.txt').read_text().splitlines()); after=set(Path('/tmp/ppbz-pip-after.txt').read_text().splitlines()); added=after-before-{'', 'No broken requirements found.'}; print('Dependency report after update:'); print(Path('/tmp/ppbz-pip-after.txt').read_text()); print('New dependency errors:', sorted(added)); sys.exit(bool(added))" \
+    && python -c "import torch; import transformers; assert transformers.__version__ == '5.23.0'; import transformers.modeling_attn_mask_utils; from FlagEmbedding import BGEM3FlagModel, FlagReranker"
+
+COPY backend/ /app/backend/
+RUN python -m compileall -q -f /app/backend \
+    && python -c "import app.main"

@@ -1,0 +1,33 @@
+<div class="msg" :class="message.role">
+      <div v-if="message.role === 'user'" class="bubble">{{ message.content }}</div>
+      <div v-else class="answer" :class="{ selected }">
+        <ul v-if="message.steps?.length" class="steps">
+          <li v-for="(step, i) in message.steps" :key="i"
+              :class="{ running: message.pending && i === message.steps.length - 1 && !message.content }">
+            <span class="step-icon" aria-hidden="true"></span>{{ toolLabel(step) }}
+          </li>
+        </ul>
+        <div v-if="message.content" class="md" v-html="html" @click="onClick"></div>
+        <div v-else-if="message.pending && !message.steps?.length" class="typing" aria-label="Модель думает">
+          <span></span><span></span><span></span>
+        </div>
+        <div v-if="figures.length" class="figures">
+          <figure v-for="f in figures" :key="f.url" class="figure">
+            <button type="button" class="figure-open" title="Открыть крупно" @click="openFigure(f)">
+              <img :src="f.url" :alt="f.caption" loading="lazy" />
+            </button>
+            <figcaption>
+              <button type="button" class="cite" :aria-label="'Источник ' + f.n" @click="$emit('cite', f.n)">{{ f.n }}</button>
+              {{ f.caption }} <span class="figure-where">· {{ f.document }}, стр. {{ f.page }}</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div v-if="message.error" class="error">{{ message.error }}</div>
+        <div v-if="hasSources || (message.model && !message.pending)" class="answer-foot">
+          <button v-if="hasSources" type="button" class="sources-link" @click="$emit('select')">
+            Источники: {{ message.sources.length }}
+          </button>
+          <span v-if="message.model && !message.pending" class="answer-model">{{ modelName }}</span>
+        </div>
+      </div>
+    </div>

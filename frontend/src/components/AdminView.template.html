@@ -1,0 +1,14 @@
+<main class="admin-page">
+  <nav class="admin-nav" aria-label="Навигация">
+    <a href="/" class="login-back">← Вернуться в чат</a>
+    <button v-if="user || email" type="button" class="ghost" :disabled="pending" @click="signOut">Выйти</button>
+  </nav>
+  <p v-if="error" class="login-error" role="alert">{{ error }}</p>
+  <p v-if="loading" role="status">Проверка сессии…</p>
+  <AccountPanel v-else-if="user && user.role === 'admin'" :user="user" />
+  <section v-else-if="user || email" class="account-panel">
+    <h1>Доступно только администратору</h1>
+    <p>Выйдите и войдите с учётной записью администратора.</p>
+  </section>
+  <div v-else class="login-card admin-login"><LoginForm admin @signed-in="signedIn" /></div>
+</main>

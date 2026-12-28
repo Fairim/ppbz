@@ -1,0 +1,9 @@
+ARG RAG_ADMIN_BASE
+FROM ${RAG_ADMIN_BASE}
+WORKDIR /app
+ARG RAG_COOKIE_SECURE=true
+ENV RAG_AUTH_COOKIE_SECURE=${RAG_COOKIE_SECURE}
+COPY backend/app/ /app/backend/app/
+COPY frontend/ /app/frontend/
+COPY scripts/check_admin_offline.py /tmp/check_admin_offline.py
+RUN python -m compileall -q -f /app/backend/app

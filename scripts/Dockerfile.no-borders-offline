@@ -1,0 +1,7 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+COPY backend/app/rag/agent.py /app/backend/app/rag/agent.py
+COPY backend/app/rag/prompt_no_borders.py /app/backend/app/rag/prompt_no_borders.py
+COPY scripts/check_no_borders_offline.py /tmp/ppbz-check-no-borders.py
+RUN python /tmp/ppbz-check-no-borders.py

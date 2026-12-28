@@ -1,0 +1,7 @@
+**
+!Dockerfile.offline-stream
+!Dockerfile.offline-stream.dockerignore
+!frontend/
+!frontend/src/
+!frontend/src/api.js
+!frontend/src/chat-stream.js

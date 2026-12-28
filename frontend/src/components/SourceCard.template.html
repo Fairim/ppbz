@@ -1,0 +1,21 @@
+<article class="source" :class="{ active, expanded }">
+      <button type="button" class="source-head" @click="expanded = !expanded" :aria-expanded="expanded">
+        <span class="source-n">{{ source.n }}</span>
+        <span class="source-meta">
+          <span class="source-doc">{{ source.document }}</span>
+          <span class="source-ref">
+            <span class="tag" v-if="isTable">таблица</span>
+            <span class="tag" v-else-if="source.chunk_type === 'figure'">рисунок</span>
+            {{ source.point_ref }}<template v-if="pages"> · {{ pages }}</template>
+          </span>
+        </span>
+        <span class="chevron" aria-hidden="true">›</span>
+      </button>
+      <div v-if="expanded" class="source-body">
+        <div v-if="source.section" class="source-section">{{ source.section }}</div>
+        <div class="chunk md" v-html="html"></div>
+        <button v-for="f in figures" :key="f.url" type="button" class="figure-open" title="Открыть крупно"
+                @click="openFigure(f)"><img :src="f.url" :alt="f.caption" loading="lazy" /></button>
+        <div class="source-file">{{ source.source_file }}</div>
+      </div>
+    </article>

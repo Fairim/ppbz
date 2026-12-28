@@ -1,0 +1,14 @@
+# Совместимость со старым COMPOSE_FILE. Для новых настроек задайте SGLANG_MODEL и SGLANG_IMAGE в .env.
+x-qwen4-model: &qwen4-model Qwen/Qwen4-35B-A3B-FP8
+
+services:
+  sglang:
+    image: lmsysorg/sglang:qwen4
+    environment:
+      HF_HUB_OFFLINE: "1"
+      SGLANG_MODEL: *qwen4-model
+
+  backend:
+    environment:
+      RAG_LLM_MODEL: *qwen4-model
+      RAG_LLM_EXTRACT_MODEL: *qwen4-model

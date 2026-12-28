@@ -1,0 +1,11 @@
+# Запуск на машине без NVIDIA GPU:
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
+# Снимает резервирование GPU и по умолчанию берёт модель 3B (7B на CPU — ~3–5 токенов/с).
+services:
+  ollama:
+    deploy: !reset {}
+  inference:
+    deploy: !reset {}
+  backend:
+    environment:
+      RAG_LLM_MODEL: ${RAG_LLM_MODEL:-qwen2.5:3b-instruct}

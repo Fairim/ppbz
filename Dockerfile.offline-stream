@@ -1,0 +1,6 @@
+# Only replace the browser's POST SSE transport. Keep the existing backend and UI.
+ARG RAG_STREAM_BASE=rag_model-backend:before-stream-fix
+FROM ${RAG_STREAM_BASE}
+COPY frontend/src/api.js /app/frontend/src/api.js
+COPY frontend/src/chat-stream.js /app/frontend/src/chat-stream.js
+RUN python -c "from pathlib import Path; root=Path('/app/frontend/src'); assert 'requestChatStream' in (root/'api.js').read_text(); assert 'XMLHttpRequest' in (root/'chat-stream.js').read_text(); print('Chat stream patch: OK')"

@@ -1,0 +1,33 @@
+    <form class="login-form" @submit.prevent="submit">
+      <h1 id="login-title">{{ admin ? 'Вход администратора' : challenge ? 'Введите код из письма' : 'Вход в чат' }}</h1>
+      <template v-if="!emailMode">
+        <p>Введите логин и пароль, выданные администратором. После входа доступны ответы по документам и общие пояснения LLM.</p>
+        <label for="login-username">Логин</label>
+        <input id="login-username" v-model.trim="username" required autocomplete="username"
+               autocapitalize="none" spellcheck="false" maxlength="64" autofocus>
+        <label for="login-password">Пароль</label>
+        <input id="login-password" v-model="password" required type="password" autocomplete="current-password" maxlength="128">
+      </template>
+      <template v-else-if="challenge">
+        <p>Отправили шестизначный код на <strong>{{ email }}</strong>. Код действует 10 минут.</p>
+        <label for="login-code">Код из письма</label>
+        <input id="login-code" ref="code" v-model.trim="code" required
+               inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+      </template>
+      <template v-else>
+        <p>Войдите, чтобы задавать общие вопросы и работать с документами.</p>
+        <label for="login-email">Электронная почта Outlook</label>
+        <input id="login-email" ref="email" v-model.trim="email" required
+               type="email" autocomplete="email" maxlength="254" placeholder="name@outlook.com" autofocus>
+      </template>
+      <p v-if="error" class="login-error" role="alert">{{ error }}</p>
+      <button type="submit" class="primary" :disabled="pending">
+        {{ pending ? 'Подождите…' : !emailMode || challenge ? 'Войти' : 'Получить код' }}
+      </button>
+      <button v-if="!admin" type="button" class="ghost email-login-toggle" :disabled="pending" @click="toggleMode">
+        {{ emailMode ? 'Войти по логину и паролю' : 'Войти по коду из письма' }}
+      </button>
+      <button v-if="challenge" type="button" class="ghost" :disabled="pending" @click="changeEmail">
+        Изменить адрес или запросить новый код
+      </button>
+    </form>

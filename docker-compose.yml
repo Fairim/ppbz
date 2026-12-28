@@ -1,0 +1,83 @@
+# Машина с одной GPU на 6 ГБ: LLM в Ollama занимает GPU постоянно, а эмбеддер и реранкер
+# в inference по умолчанию работают на CPU. Индексацию запускайте отдельно с RAG_EMBED_DEVICE=cuda:0
+# (см. README): тогда bge-m3 считает на GPU, пока LLM простаивает.
+# Видеокарта от 12 ГБ: cp .env.gpu12.example .env — эмбеддинги и реранкер на GPU постоянно.
+# Имя проекта и образа заданы явно: готовый образ (docker load с флешки) находится
+# независимо от имени папки, в которую распакован проект.
+name: rag_model_go
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    ports: ["127.0.0.1:6333:6333"]  # наружу не публикуем — только чат на :8000
+    volumes: ["./storage/qdrant:/qdrant/storage"]
+    # Каждый сегмент коллекции держит открытыми десятки файлов: с лимитом Docker 1024 уже 3–4 коллекции
+    # дают «Too many open files», и Qdrant перестаёт отвечать всем, включая чат
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
+    restart: unless-stopped
+
+  ollama:
+    # Другая версия — OLLAMA_IMAGE в .env (MSI EdgeXpert / GB10: свежая, см. EDGEXPERT.md)
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.9.0}
+    <<: *gpu
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["./models/ollama:/root/.ollama"]
+    environment:
+      OLLAMA_NO_CLOUD: "${OLLAMA_NO_CLOUD:-0}"
+      # В 6 ГБ помещается одна модель и один запрос. На машине с большой памятью (MSI EdgeXpert) — в .env:
+      # OLLAMA_NUM_PARALLEL=4 (загрузка документов шлёт реквизиты в LLM параллельно, RAG_INGEST_WORKERS),
+      # OLLAMA_MAX_LOADED_MODELS=2 (если модель реквизитов RAG_LLM_EXTRACT_MODEL другая, чем у чата)
+      OLLAMA_MAX_LOADED_MODELS: "${OLLAMA_MAX_LOADED_MODELS:-1}"
+      OLLAMA_NUM_PARALLEL: "${OLLAMA_NUM_PARALLEL:-1}"
+      OLLAMA_KEEP_ALIVE: "30m"
+      # По умолчанию контекст 4096 токенов: промпт с найденными фрагментами обрезается с начала
+      # (вместе с системным промптом и вопросом). 12k + flash attention + KV-кэш в q8_0 с 7B Q4
+      # занимают ~6.3 ГБ: на карте 6 ГБ 10–20% слоёв уходит на CPU (ответ ~11–20 с), это нормально.
+      OLLAMA_CONTEXT_LENGTH: "${OLLAMA_CONTEXT_LENGTH:-12288}"
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: q8_0
+      # Сколько VRAM (байт) Ollama оставляет свободной. В профиле 12 ГБ — 3 ГБ под bge-m3 и реранкер
+      # в backend: иначе модель 14B займёт всю карту и эмбеддер упадёт с CUDA out of memory.
+      OLLAMA_GPU_OVERHEAD: "${OLLAMA_GPU_OVERHEAD:-0}"
+    restart: unless-stopped
+
+  inference:
+    build:
+      context: .
+      dockerfile: Dockerfile.inference
+      args:
+        TORCH_INDEX: ${TORCH_INDEX:-https://download.pytorch.org/whl/cu126}
+    image: rag_model-inference:latest
+    <<: *gpu
+    env_file: [{path: .env, required: false}]
+    volumes:
+      - ./models/hf:/models/hf
+    environment:
+      RAG_EMBED_DEVICE: ${RAG_EMBED_DEVICE:-cpu}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+    image: rag_model-go-backend:latest
+    ports: ["8000:8000"]
+    depends_on: [qdrant, ollama, inference]
+    env_file: [{path: .env, required: false}]
+    volumes:
+      - ./storage:/app/storage
+    environment:
+      RAG_LLM_BASE_URL: http://ollama:11434/v1
+      RAG_QDRANT_URL: http://qdrant:6333
+      RAG_INFERENCE_URL: http://inference:8081
+      RAG_LLM_MODEL: ${RAG_LLM_MODEL:-qwen2.5:7b-instruct}
+      RAG_LLM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+      RAG_USE_RERANKER: ${RAG_USE_RERANKER:-false}
+    restart: unless-stopped

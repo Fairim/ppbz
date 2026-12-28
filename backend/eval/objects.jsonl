@@ -1,0 +1,1 @@
+{"id": "demo-table", "q": "Покажи таблицу 1 из demo_policy.json", "kind": "named", "naming": "file", "quick": true, "gold": [{"source": "demo_policy", "ref": "таблица 1"}]}

@@ -1,0 +1,7 @@
+ARG BASE_IMAGE=rag_model-backend:latest
+FROM ${BASE_IMAGE}
+
+COPY backend/app/api/chat.py /app/backend/app/api/chat.py
+COPY backend/app/rag/agent.py backend/app/rag/prompt_no_borders.py backend/app/rag/catalog.py backend/app/rag/tools.py /app/backend/app/rag/
+COPY scripts/check_no_borders_offline.py /tmp/ppbz-check-no-borders.py
+RUN python /tmp/ppbz-check-no-borders.py

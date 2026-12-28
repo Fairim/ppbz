@@ -1,0 +1,148 @@
+{
+  "schema_version": "table_v1",
+  "source_file": "example_resolution.pdf",
+  "source_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "engine": "synthetic-fixture",
+  "pages": [
+    {
+      "page": 1,
+      "text": "ПОСТАНОВЛЕНИЕ\n14.02.2025 № 107\nОб утверждении учебного порядка\n\n1. Параметры расчёта приведены в приложениях.\n\nПриложение № 1\n",
+      "tables": [
+        {
+          "id": "p001_t01",
+          "n_rows": 2,
+          "n_cols": 2,
+          "header_rows": 1,
+          "cells": [
+            {
+              "row": 0,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Категория"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Сумма"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Основная"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "5400"
+            }
+          ],
+          "caption": "Таблица 1. Параметры расчёта"
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "text": "\n\n\n1.2. Продолжение перечня.\n",
+      "tables": [
+        {
+          "id": "p002_t01",
+          "n_rows": 2,
+          "n_cols": 2,
+          "header_rows": 1,
+          "cells": [
+            {
+              "row": 0,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Категория"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Сумма"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Дополнительная"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "6100"
+            }
+          ],
+          "position": 3,
+          "continues": "p001_t01"
+        }
+      ]
+    },
+    {
+      "page": 3,
+      "text": "Приложение № 2\nк постановлению от 14.02.2025 № 107\n\n1. Перечень критериев.",
+      "tables": [
+        {
+          "id": "p003_t01",
+          "n_rows": 2,
+          "n_cols": 2,
+          "header_rows": 1,
+          "cells": [
+            {
+              "row": 0,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Критерий"
+            },
+            {
+              "row": 0,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Баллы"
+            },
+            {
+              "row": 1,
+              "col": 0,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "Полнота"
+            },
+            {
+              "row": 1,
+              "col": 1,
+              "rowspan": 1,
+              "colspan": 1,
+              "text": "8"
+            }
+          ],
+          "caption": "Таблица 1. Перечень критериев"
+        }
+      ]
+    },
+    {
+      "page": 4,
+      "text": "2. Оценка проводится по заполненной форме.",
+      "tables": []
+    },
+    {
+      "page": 5,
+      "text": "3. При отсутствии данных значение пропускается.",
+      "tables": []
+    }
+  ]
+}

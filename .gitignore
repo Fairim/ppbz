@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+/dist/
+*.log
+/storage/
+/models/
+.env
+.env.*
+!.env.*.example
+.DS_Store
+.worktrees/
